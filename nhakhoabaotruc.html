@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phần mềm quản lý Nha Khoa Bảo Trúc</title>
+  <style>
+    :root{--green:#0f9d58;--dark:#064e3b;--light:#ecfdf5;--red:#dc2626;--yellow:#fbbf24;--gray:#f3f4f6}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f8fafc;color:#111827}
+    header{background:linear-gradient(135deg,var(--green),#16a34a);color:#fff;padding:18px 16px;box-shadow:0 2px 8px #0002}
+    header h1{margin:0;font-size:22px}.sub{opacity:.95;margin-top:4px;font-size:14px}
+    nav{display:flex;gap:8px;overflow:auto;background:#fff;padding:10px;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:2}
+    nav button{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:10px 14px;font-weight:700;white-space:nowrap;cursor:pointer}
+    nav button.active{background:var(--green);color:#fff;border-color:var(--green)}
+    main{max-width:1200px;margin:auto;padding:16px}.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 2px 10px #00000012;border:1px solid #e5e7eb}
+    h2{margin:0 0 12px;color:var(--dark);font-size:20px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    label{font-size:13px;font-weight:700;color:#374151} input,select,textarea{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:10px;margin-top:4px;font-size:14px;background:#fff} textarea{min-height:70px}
+    .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}.btn.red{background:var(--red)}.btn.gray{background:#6b7280}.btn.yellow{background:var(--yellow);color:#111827}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:var(--light);padding:16px;border-radius:14px;border:1px solid #bbf7d0}.stat b{font-size:24px;color:var(--dark)}
+    table{width:100%;border-collapse:collapse;background:#fff} th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:14px} th{background:#f9fafb;color:#374151;position:sticky;top:50px}.tablewrap{overflow:auto;max-height:520px;border:1px solid #e5e7eb;border-radius:12px}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}.money{font-weight:700;color:#b91c1c}.hidden{display:none}.search{max-width:420px;margin-bottom:10px}
+    footer{text-align:center;color:#6b7280;font-size:12px;padding:20px}@media(max-width:800px){.grid,.stats{grid-template-columns:1fr} th,td{font-size:12px;padding:8px} header h1{font-size:19px}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>🦷 PHẦN MỀM QUẢN LÝ NHA KHOA BẢO TRÚC</h1>
+  <div class="sub">Cty TNHH MTV Nha Khoa Bảo Trúc · Điện thoại: 0939 928 920</div>
+</header>
+<nav id="tabs">
+  <button class="active" onclick="showTab('dashboard',this)">Tổng quan</button>
+  <button onclick="showTab('patients',this)">Bệnh nhân</button>
+  <button onclick="showTab('appointments',this)">Lịch hẹn</button>
+  <button onclick="showTab('treatments',this)">Điều trị</button>
+  <button onclick="showTab('payments',this)">Thanh toán</button>
+  <button onclick="showTab('backup',this)">Sao lưu</button>
+</nav>
+<main>
+<section id="dashboard" class="tab">
+  <div class="stats">
+    <div class="stat">Bệnh nhân<br><b id="sPatients">0</b></div>
+    <div class="stat">Lịch hẹn hôm nay<br><b id="sToday">0</b></div>
+    <div class="stat">Tổng doanh thu<br><b id="sRevenue">0</b></div>
+    <div class="stat">Còn nợ<br><b id="sDebt">0</b></div>
+  </div>
+  <div class="card"><h2>Lịch hẹn gần nhất</h2><div id="upcoming"></div></div>
+</section>
+<section id="patients" class="tab hidden">
+  <div class="card"><h2>Thêm bệnh nhân</h2><div class="grid">
+    <label>Họ tên<input id="pName"></label><label>SĐT<input id="pPhone"></label><label>Năm sinh<input id="pYear" type="number"></label><label>Giới tính<select id="pGender"><option>Nữ</option><option>Nam</option></select></label>
+    <label style="grid-column:span 2">Địa chỉ<input id="pAddress"></label><label style="grid-column:span 2">Ghi chú bệnh lý/toa thuốc<input id="pNote"></label>
+  </div><div class="actions"><button class="btn" onclick="addPatient()">Lưu bệnh nhân</button></div></div>
+  <div class="card"><h2>Danh sách bệnh nhân</h2><input class="search" placeholder="Tìm tên/SĐT..." oninput="renderPatients(this.value)"><div class="tablewrap"><table id="patientTable"></table></div></div>
+</section>
+<section id="appointments" class="tab hidden">
+  <div class="card"><h2>Tạo lịch hẹn</h2><div class="grid">
+    <label>Bệnh nhân<select id="aPatient"></select></label><label>Ngày hẹn<input id="aDate" type="date"></label><label>Giờ hẹn<input id="aTime" type="time"></label><label>Dịch vụ<input id="aService" placeholder="Trám, nhổ, cạo vôi..."></label>
+    <label style="grid-column:span 4">Ghi chú<input id="aNote"></label>
+  </div><div class="actions"><button class="btn" onclick="addAppointment()">Lưu lịch hẹn</button></div></div>
+  <div class="card"><h2>Danh sách lịch hẹn</h2><div class="tablewrap"><table id="apptTable"></table></div></div>
+</section>
+<section id="treatments" class="tab hidden">
+  <div class="card"><h2>Ghi nhận điều trị</h2><div class="grid">
+    <label>Bệnh nhân<select id="tPatient"></select></label><label>Ngày điều trị<input id="tDate" type="date"></label><label>Răng/vùng điều trị<input id="tTooth"></label><label>Bác sĩ<input id="tDoctor" value="Dr. Lê Thị Phương Thúy"></label>
+    <label style="grid-column:span 4">Nội dung điều trị<textarea id="tContent" placeholder="Khám, chẩn đoán, thủ thuật, vật liệu..."></textarea></label>
+  </div><div class="actions"><button class="btn" onclick="addTreatment()">Lưu điều trị</button></div></div>
+  <div class="card"><h2>Hồ sơ điều trị</h2><div class="tablewrap"><table id="treatTable"></table></div></div>
+</section>
+<section id="payments" class="tab hidden">
+  <div class="card"><h2>Thu tiền / công nợ</h2><div class="grid">
+    <label>Bệnh nhân<select id="payPatient"></select></label><label>Tổng phí<input id="payTotal" type="number" value="0"></label><label>Đã thu<input id="payPaid" type="number" value="0"></label><label>Ngày thu<input id="payDate" type="date"></label>
+    <label style="grid-column:span 4">Nội dung<input id="payNote" placeholder="Bọc sứ, nhổ răng, hàm tháo lắp..."></label>
+  </div><div class="actions"><button class="btn" onclick="addPayment()">Lưu thanh toán</button></div></div>
+  <div class="card"><h2>Danh sách thanh toán</h2><div class="tablewrap"><table id="payTable"></table></div></div>
+</section>
+<section id="backup" class="tab hidden">
+  <div class="card"><h2>Sao lưu dữ liệu</h2><p>Dữ liệu lưu trên trình duyệt của máy đang dùng. Nên bấm “Xuất file sao lưu” mỗi ngày.</p>
+    <div class="actions"><button class="btn" onclick="exportJSON()">Xuất file sao lưu</button><button class="btn yellow" onclick="exportCSV()">Xuất Excel CSV</button><label class="btn gray">Nhập sao lưu<input type="file" accept=".json" onchange="importJSON(event)" style="display:none"></label><button class="btn red" onclick="clearAll()">Xóa toàn bộ</button></div>
+  </div>
+</section>
+</main><footer>Phiên bản mini offline · Nha Khoa Bảo Trúc</footer>
+<script>
+const KEY='baotrucDentalDataV1';let db=JSON.parse(localStorage.getItem(KEY)||'{"patients":[],"appointments":[],"treatments":[],"payments":[]}');
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}function money(n){return (+n||0).toLocaleString('vi-VN')+' đ'}function today(){return new Date().toISOString().slice(0,10)}
+document.querySelectorAll('input[type=date]').forEach(i=>i.value=today());
+function showTab(id,btn){document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderAll()}
+function patientName(pid){return (db.patients.find(p=>p.id===pid)||{}).name||'Đã xóa'}function fillPatients(){let opts=db.patients.map(p=>`<option value="${p.id}">${p.name} - ${p.phone||''}</option>`).join('');['aPatient','tPatient','payPatient'].forEach(x=>document.getElementById(x).innerHTML=opts)}
+function addPatient(){let p={id:id(),name:pName.value.trim(),phone:pPhone.value.trim(),year:pYear.value,gender:pGender.value,address:pAddress.value,note:pNote.value};if(!p.name)return alert('Nhập họ tên bệnh nhân');db.patients.push(p);['pName','pPhone','pYear','pAddress','pNote'].forEach(x=>document.getElementById(x).value='');save()}
+function del(type,idv){if(confirm('Xóa mục này?')){db[type]=db[type].filter(x=>x.id!==idv);save()}}
+function renderPatients(q=''){q=q.toLowerCase();let rows=db.patients.filter(p=>(p.name+p.phone).toLowerCase().includes(q)).map(p=>`<tr><td><b>${p.name}</b><br><small>${p.note||''}</small></td><td>${p.phone||''}</td><td>${p.year||''}</td><td>${p.gender||''}</td><td>${p.address||''}</td><td><button class="btn red" onclick="del('patients','${p.id}')">Xóa</button></td></tr>`).join('');patientTable.innerHTML=`<tr><th>Họ tên</th><th>SĐT</th><th>Năm sinh</th><th>GT</th><th>Địa chỉ</th><th></th></tr>${rows}`}
+function addAppointment(){if(!aPatient.value)return alert('Chưa có bệnh nhân');db.appointments.push({id:id(),patientId:aPatient.value,date:aDate.value,time:aTime.value,service:aService.value,note:aNote.value,status:'Đã hẹn'});aService.value=aNote.value='';save()}
+function renderAppointments(){let rows=db.appointments.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(a=>`<tr><td>${a.date}</td><td>${a.time||''}</td><td><b>${patientName(a.patientId)}</b></td><td>${a.service||''}</td><td><span class="pill">${a.status}</span></td><td>${a.note||''}</td><td><button class="btn red" onclick="del('appointments','${a.id}')">Xóa</button></td></tr>`).join('');apptTable.innerHTML=`<tr><th>Ngày</th><th>Giờ</th><th>Bệnh nhân</th><th>Dịch vụ</th><th>TT</th><th>Ghi chú</th><th></th></tr>${rows}`}
+function addTreatment(){if(!tPatient.value)return alert('Chưa có bệnh nhân');db.treatments.push({id:id(),patientId:tPatient.value,date:tDate.value,tooth:tTooth.value,doctor:tDoctor.value,content:tContent.value});tTooth.value=tContent.value='';save()}
+function renderTreatments(){let rows=db.treatments.map(t=>`<tr><td>${t.date}</td><td><b>${patientName(t.patientId)}</b></td><td>${t.tooth||''}</td><td>${t.doctor||''}</td><td>${t.content||''}</td><td><button class="btn red" onclick="del('treatments','${t.id}')">Xóa</button></td></tr>`).join('');treatTable.innerHTML=`<tr><th>Ngày</th><th>Bệnh nhân</th><th>Răng/vùng</th><th>Bác sĩ</th><th>Nội dung</th><th></th></tr>${rows}`}
+function addPayment(){if(!payPatient.value)return alert('Chưa có bệnh nhân');db.payments.push({id:id(),patientId:payPatient.value,date:payDate.value,total:+payTotal.value||0,paid:+payPaid.value||0,note:payNote.value});payTotal.value=payPaid.value=0;payNote.value='';save()}
+function renderPayments(){let rows=db.payments.map(p=>`<tr><td>${p.date}</td><td><b>${patientName(p.patientId)}</b></td><td>${p.note||''}</td><td class="money">${money(p.total)}</td><td>${money(p.paid)}</td><td class="money">${money(p.total-p.paid)}</td><td><button class="btn red" onclick="del('payments','${p.id}')">Xóa</button></td></tr>`).join('');payTable.innerHTML=`<tr><th>Ngày</th><th>Bệnh nhân</th><th>Nội dung</th><th>Tổng phí</th><th>Đã thu</th><th>Còn nợ</th><th></th></tr>${rows}`}
+function renderDashboard(){sPatients.textContent=db.patients.length;sToday.textContent=db.appointments.filter(a=>a.date===today()).length;let rev=db.payments.reduce((s,p)=>s+p.paid,0),debt=db.payments.reduce((s,p)=>s+p.total-p.paid,0);sRevenue.textContent=money(rev);sDebt.textContent=money(debt);let list=db.appointments.filter(a=>a.date>=today()).slice(0,8).map(a=>`<p>📅 <b>${a.date} ${a.time||''}</b> · ${patientName(a.patientId)} · ${a.service||''}</p>`).join('');upcoming.innerHTML=list||'Chưa có lịch hẹn gần.'}
+function exportJSON(){download('baotruc-dental-sao-luu.json',JSON.stringify(db,null,2),'application/json')}function importJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{db=JSON.parse(r.result);save();alert('Đã nhập dữ liệu')};r.readAsText(f)}
+function exportCSV(){let lines=['Loai,Ngay,Ten,Sdt,Noi dung,Tong phi,Da thu,Con no'];db.payments.forEach(p=>{let pa=db.patients.find(x=>x.id===p.patientId)||{};lines.push(`Thanh toan,${p.date},${pa.name||''},${pa.phone||''},${p.note||''},${p.total},${p.paid},${p.total-p.paid}`)});db.appointments.forEach(a=>{let pa=db.patients.find(x=>x.id===a.patientId)||{};lines.push(`Lich hen,${a.date+' '+(a.time||'')},${pa.name||''},${pa.phone||''},${a.service||''},,,`)});download('baotruc-dental.csv','\ufeff'+lines.join('\n'),'text/csv')}
+function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()}function clearAll(){if(confirm('Xóa toàn bộ dữ liệu trên máy này?')){db={patients:[],appointments:[],treatments:[],payments:[]};save()}}
+function renderAll(){fillPatients();renderDashboard();renderPatients();renderAppointments();renderTreatments();renderPayments()}renderAll();
+</script>
+</body></html>
